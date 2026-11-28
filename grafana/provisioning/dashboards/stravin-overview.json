@@ -69,6 +69,13 @@
       "title": "Run & Gate",
       "type": "link",
       "url": "/d/stravin-platform-run-gate"
+    },
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Temporal",
+      "type": "link",
+      "url": "/d/stravin-temporal"
     }
   ],
   "panels": [
@@ -1710,14 +1717,14 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Temporal workflow engine (placeholder -- reports UP once Temporal exporter is attached).",
+      "description": "Temporal workflow engine health & workflow error rate. Click to open Temporal & Workflows.",
       "fieldConfig": {
         "defaults": {
           "links": [
             {
               "targetBlank": false,
-              "title": "Drill down to Run, Gate & Postgres",
-              "url": "/d/stravin-platform-run-gate"
+              "title": "Drill down to Temporal & Workflows",
+              "url": "/d/stravin-temporal"
             }
           ],
           "mappings": [
@@ -1790,7 +1797,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "((max(up{job=~\".*temporal.*\"}) or max(target_info{service_name=~\".*temporal.*\"})) > 0) * 2 or vector(0)",
+          "expr": "(((max(up{job=~\".*temporal.*\"}) or max(target_info{service_name=~\".*temporal.*\"})) > 0) * (2 - ((((sum(rate(workflow_failed_total[5m])) or vector(0)) + (sum(rate(workflow_timeout_total[5m])) or vector(0))) / clamp_min(((sum(rate(workflow_success_total[5m])) or vector(0)) + (sum(rate(workflow_failed_total[5m])) or vector(0)) + (sum(rate(workflow_timeout_total[5m])) or vector(0))), 1e-9)) > bool 0.01))) or vector(0)",
           "legendFormat": "temporal",
           "refId": "A"
         }
