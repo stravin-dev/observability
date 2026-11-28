@@ -21,6 +21,7 @@ REQUIRED_DASHBOARD_UIDS = {
     "stravin-platform-web-auth",
     "stravin-platform-review-index",
     "stravin-platform-run-gate",
+    "stravin-temporal",
 }
 DASHBOARD_LINK_RE = re.compile(r"^/d/([A-Za-z0-9_-]+)(?:[/?#].*)?$")
 
