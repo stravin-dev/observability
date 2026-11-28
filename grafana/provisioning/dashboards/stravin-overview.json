@@ -1,0 +1,2133 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Single-pane-of-glass health tree (UP / DEGRADED / DOWN) for all Stravin Core, Platform, Events, and Infrastructure components with direct drill-down links, golden signals, error logs, and slow traces.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Core",
+      "type": "link",
+      "url": "/d/stravin-core"
+    },
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Valkey",
+      "type": "link",
+      "url": "/d/stravin-valkey"
+    },
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Loadgen",
+      "type": "link",
+      "url": "/d/stravin-loadgen"
+    },
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Events",
+      "type": "link",
+      "url": "/d/stravin-events"
+    },
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Web & Auth",
+      "type": "link",
+      "url": "/d/stravin-platform-web-auth"
+    },
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Review & Index",
+      "type": "link",
+      "url": "/d/stravin-platform-review-index"
+    },
+    {
+      "icon": "dashboard",
+      "targetBlank": false,
+      "title": "Run & Gate",
+      "type": "link",
+      "url": "/d/stravin-platform-run-gate"
+    }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "panels": [],
+      "title": "System Health Tree (UP / DEGRADED / DOWN -- Click Any Tile to Drill Down)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Worst-case status across Core daemons, Platform services, NATS, Valkey, and Postgres (2=UP, 1=DEGRADED, 0=DOWN).",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Open Stravin Core Dashboard",
+              "url": "/d/stravin-core"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 101,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(label_replace((((max(target_info{service_name=\"stravin-edge\"}) > 0) * (2 - (((sum(rate(stravin_edge_requests_total{status_code!~\"2..|ok\",error_class!~\"client_canceled|rate_limited\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_edge_requests_total[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"edge\", \"\", \"\") or label_replace(((((max(up{job=\"stravin-node\"}) or max(target_info{service_name=\"stravin-node\"})) > 0) * (2 - ((sum(rate(stravin_node_requests_total{status_code=\"error\"}[5m])) or vector(0)) > bool 0))) or vector(0)), \"component\", \"node\", \"\", \"\") or label_replace((((max(target_info{service_name=\"stravin-pack\"}) > 0) * (2 - ((sum(rate(stravin_pack_compaction_cycles_total{result=\"error\"}[5m])) or vector(0)) > bool 0))) or vector(0)), \"component\", \"pack\", \"\", \"\") or label_replace((((max(target_info{service_name=\"stravin-ctrl\"}) > 0) * (2 - (((sum(rate(stravin_ctrl_lease_renewals_total{result=\"error\"}[5m])) or vector(0)) + (sum(rate(stravin_ctrl_scrub_runs_total{result=\"error\"}[5m])) or vector(0))) > bool 0))) or vector(0)), \"component\", \"ctrl\", \"\", \"\") or label_replace((((max(target_info{service_name=\"stravin-relay\"}) > 0) * (2 - ((sum(rate(stravin_relay_publish_errors_total[5m])) or vector(0)) > bool 0))) or vector(0)), \"component\", \"relay\", \"\", \"\") or label_replace((((max(redis_up) > 0) * (2 - (((sum(redis_memory_used_bytes) / clamp_min(sum(redis_memory_max_bytes), 1)) or vector(0)) > bool 0.9))) or vector(0)), \"component\", \"valkey\", \"\", \"\") or label_replace((((max(up{job=\"nats\"}) > 0) * (2 - ((sum(gnatsd_varz_slow_consumers) or vector(0)) > bool 0))) or vector(0)), \"component\", \"nats\", \"\", \"\") or label_replace((((max(pg_up) > 0) * (2 - ((sum(rate(pg_stat_database_deadlocks[5m])) or vector(0)) > bool 0))) or vector(0)), \"component\", \"postgres\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-web\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-web\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-web\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"web\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-auth\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-auth\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-auth\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"auth\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-review\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-review\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-review\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"review\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-index\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-index\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-index\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"index\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-run\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-run\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-run\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"run\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-gate\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-gate\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-gate\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"gate\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-webhooks\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-webhooks\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-webhooks\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"webhooks\", \"\", \"\") or label_replace((((max(stravin_service_info{service=\"stravin-notify\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-notify\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-notify\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)), \"component\", \"notify\", \"\", \"\"))",
+          "legendFormat": "Overall System Status",
+          "refId": "A"
+        }
+      ],
+      "title": "Overall System Status",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "id": 110,
+      "panels": [],
+      "title": "Core Subsystem (stravin-core & valkey)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Git Smart HTTP/SSH ingress daemon. Click to open Stravin Core.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Stravin Core",
+              "url": "/d/stravin-core"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 0,
+        "y": 5
+      },
+      "id": 111,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(target_info{service_name=\"stravin-edge\"}) > 0) * (2 - (((sum(rate(stravin_edge_requests_total{status_code!~\"2..|ok\",error_class!~\"client_canceled|rate_limited\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_edge_requests_total[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-edge",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-edge",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Git storage & pack-cache node daemon. Click to open Stravin Core.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Stravin Core",
+              "url": "/d/stravin-core"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 4,
+        "y": 5
+      },
+      "id": 112,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(((max(up{job=\"stravin-node\"}) or max(target_info{service_name=\"stravin-node\"})) > 0) * (2 - ((sum(rate(stravin_node_requests_total{status_code=\"error\"}[5m])) or vector(0)) > bool 0))) or vector(0)",
+          "legendFormat": "stravin-node",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-node",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Pack compaction & GC daemon. Click to open Stravin Core.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Stravin Core",
+              "url": "/d/stravin-core"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 8,
+        "y": 5
+      },
+      "id": 113,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(target_info{service_name=\"stravin-pack\"}) > 0) * (2 - ((sum(rate(stravin_pack_compaction_cycles_total{result=\"error\"}[5m])) or vector(0)) > bool 0))) or vector(0)",
+          "legendFormat": "stravin-pack",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-pack",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Control plane, leases & scrub daemon. Click to open Stravin Core.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Stravin Core",
+              "url": "/d/stravin-core"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 12,
+        "y": 5
+      },
+      "id": 114,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(target_info{service_name=\"stravin-ctrl\"}) > 0) * (2 - (((sum(rate(stravin_ctrl_lease_renewals_total{result=\"error\"}[5m])) or vector(0)) + (sum(rate(stravin_ctrl_scrub_runs_total{result=\"error\"}[5m])) or vector(0))) > bool 0))) or vector(0)",
+          "legendFormat": "stravin-ctrl",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-ctrl",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Core-to-NATS event relay daemon. Click to open Stravin Core.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Stravin Core",
+              "url": "/d/stravin-core"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 16,
+        "y": 5
+      },
+      "id": 115,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(target_info{service_name=\"stravin-relay\"}) > 0) * (2 - ((sum(rate(stravin_relay_publish_errors_total[5m])) or vector(0)) > bool 0))) or vector(0)",
+          "legendFormat": "stravin-relay",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-relay",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Valkey pack-cache server. Click to open Stravin Valkey.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Stravin Valkey",
+              "url": "/d/stravin-valkey"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 5
+      },
+      "id": 116,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(redis_up) > 0) * (2 - (((sum(redis_memory_used_bytes) / clamp_min(sum(redis_memory_max_bytes), 1)) or vector(0)) > bool 0.9))) or vector(0)",
+          "legendFormat": "valkey",
+          "refId": "A"
+        }
+      ],
+      "title": "valkey",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 120,
+      "panels": [],
+      "title": "Platform Subsystems (Web & Auth | Review & Index | Run & Gate)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Platform BFF & web application server. Click to open Web & Auth.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Platform Web & Auth",
+              "url": "/d/stravin-platform-web-auth"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 0,
+        "y": 9
+      },
+      "id": 121,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-web\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-web\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-web\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-web",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-web",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Authentication, JWKS, RBAC, SSO & SCIM service. Click to open Web & Auth.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Platform Web & Auth",
+              "url": "/d/stravin-platform-web-auth"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 4,
+        "y": 9
+      },
+      "id": 122,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-auth\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-auth\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-auth\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-auth",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-auth",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Pull requests, repositories & GitData service. Click to open Review & Index.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Platform Review & Index",
+              "url": "/d/stravin-platform-review-index"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 8,
+        "y": 9
+      },
+      "id": 123,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-review\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-review\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-review\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-review",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-review",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Trigram code search & ingestion service. Click to open Review & Index.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Platform Review & Index",
+              "url": "/d/stravin-platform-review-index"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 12,
+        "y": 9
+      },
+      "id": 124,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-index\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-index\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-index\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-index",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-index",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Workflows, runners, artifacts & cache service. Click to open Run & Gate.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Platform Run & Gate",
+              "url": "/d/stravin-platform-run-gate"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 16,
+        "y": 9
+      },
+      "id": 125,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-run\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-run\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-run\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-run",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-run",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Merge queue & branch protection gate service. Click to open Run & Gate.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Platform Run & Gate",
+              "url": "/d/stravin-platform-run-gate"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 9
+      },
+      "id": 126,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-gate\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-gate\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-gate\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-gate",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-gate",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "id": 130,
+      "panels": [],
+      "title": "Events, Messaging & Data Infrastructure",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "NATS JetStream event broker. Click to open Events & Messaging.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Events & Messaging",
+              "url": "/d/stravin-events"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 0,
+        "y": 13
+      },
+      "id": 131,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(up{job=\"nats\"}) > 0) * (2 - ((sum(gnatsd_varz_slow_consumers) or vector(0)) > bool 0))) or vector(0)",
+          "legendFormat": "nats",
+          "refId": "A"
+        }
+      ],
+      "title": "nats",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Outbound webhook delivery & retry service. Click to open Events & Messaging.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Events & Messaging",
+              "url": "/d/stravin-events"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 5,
+        "y": 13
+      },
+      "id": 132,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-webhooks\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-webhooks\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-webhooks\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-webhooks",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-webhooks",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "User notification dispatch service. Click to open Events & Messaging.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Events & Messaging",
+              "url": "/d/stravin-events"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 10,
+        "y": 13
+      },
+      "id": 133,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(stravin_service_info{service=\"stravin-notify\"}) > 0) * (2 - (((sum(rate(stravin_http_requests_total{service=\"stravin-notify\",status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min((sum(rate(stravin_http_requests_total{service=\"stravin-notify\"}[5m])) or vector(0)), 1e-9)) > bool 0.01))) or vector(0)",
+          "legendFormat": "stravin-notify",
+          "refId": "A"
+        }
+      ],
+      "title": "stravin-notify",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Platform PostgreSQL database (postgres-exporter). Click to open Run, Gate & Postgres.",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Run, Gate & Postgres",
+              "url": "/d/stravin-platform-run-gate"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 5,
+        "x": 15,
+        "y": 13
+      },
+      "id": 134,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(pg_up) > 0) * (2 - ((sum(rate(pg_stat_database_deadlocks[5m])) or vector(0)) > bool 0))) or vector(0)",
+          "legendFormat": "postgres",
+          "refId": "A"
+        }
+      ],
+      "title": "postgres",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Temporal workflow engine (placeholder -- reports UP once Temporal exporter is attached).",
+      "fieldConfig": {
+        "defaults": {
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Drill down to Run, Gate & Postgres",
+              "url": "/d/stravin-platform-run-gate"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "DOWN"
+                },
+                "1": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "DEGRADED"
+                },
+                "2": {
+                  "color": "green",
+                  "index": 2,
+                  "text": "UP"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 2
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 20,
+        "y": 13
+      },
+      "id": 135,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max(up{job=~\".*temporal.*\"}) or max(target_info{service_name=~\".*temporal.*\"})) > 0) * 2 or vector(0)",
+          "legendFormat": "temporal",
+          "refId": "A"
+        }
+      ],
+      "title": "temporal",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 200,
+      "panels": [],
+      "title": "Golden Signals (Core + Platform + Event Bus)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Aggregate request rate across Stravin Core ingress and all Platform HTTP services.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "id": 201,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(stravin_edge_requests_total[1m]))",
+          "legendFormat": "core: stravin-edge",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (service) (rate(stravin_http_requests_total[1m]))",
+          "legendFormat": "platform: {{service}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Request Rate (Core Edge + Platform Services)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Server error rate across Core Edge and Platform HTTP services.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 17
+      },
+      "id": 202,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(stravin_edge_requests_total{status_code!~\"2..|ok\",error_class!~\"client_canceled|rate_limited\"}[1m]))",
+          "legendFormat": "core: stravin-edge errors/s",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (service) (rate(stravin_http_requests_total{status_class=\"5xx\"}[1m]))",
+          "legendFormat": "platform 5xx: {{service}}",
+          "refId": "B"
+        }
+      ],
+      "title": "5xx / Server Error Rate (Core + Platform)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "95th percentile request latency with clickable Tempo trace exemplars.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 25
+      },
+      "id": 203,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(stravin_edge_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "core: stravin-edge p95",
+          "refId": "A",
+          "exemplar": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, service) (rate(stravin_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "platform: {{service}} p95",
+          "refId": "B",
+          "exemplar": true
+        }
+      ],
+      "title": "P95 Request Latency (Core Edge + Platform Services)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Pending undelivered messages per JetStream stream and consumer.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Open Events & Messaging",
+              "url": "/d/stravin-events"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 25
+      },
+      "id": 204,
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (stream_name, consumer_name) (jetstream_consumer_num_pending)",
+          "legendFormat": "{{stream_name}} / {{consumer_name}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (stream, outcome) (rate(stravin_events_consumed_total{outcome!=\"ack\"}[5m]))",
+          "legendFormat": "non-ack/s: {{stream}} ({{outcome}})",
+          "refId": "B"
+        }
+      ],
+      "title": "Event Bus Consumer Lag (NATS JetStream Pending)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 33
+      },
+      "id": 300,
+      "panels": [],
+      "title": "Recent Error Logs (Loki) & Slow Traces (Tempo)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "description": "Error, fatal, and panic logs across Core and Platform with clickable Tempo trace links.",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 34
+      },
+      "id": 301,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": true,
+        "showCommonLabels": false,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=~\"stravin-.*\"} |~ \"(?i)(error|fatal|panic|fail)\"",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent Error & Alert Logs (All Stravin Services)",
+      "type": "logs"
+    },
+    {
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "description": "Slow distributed traces across the full Stravin stack in Tempo.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 34
+      },
+      "id": 302,
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "limit": 20,
+          "query": "{duration > 500ms}",
+          "queryType": "traceql",
+          "refId": "A",
+          "tableType": "traces"
+        }
+      ],
+      "title": "Recent Slow Traces (> 500ms)",
+      "type": "table"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": [
+    "stravin",
+    "overview",
+    "health",
+    "otel"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Stravin System Overview",
+  "uid": "stravin-overview",
+  "version": 1
+}

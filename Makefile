@@ -55,4 +55,4 @@ validate:
 		exit 1; \
 	fi
 	@echo "Validating dashboard JSON files..."
-	@python3 -c 'import glob, json; files = sorted(glob.glob("grafana/provisioning/dashboards/**/*.json", recursive=True)); [json.load(open(f)) for f in files]; print(f"Validated {len(files)} JSON dashboard files")'
+	@python3 scripts/validate-dashboards.py
